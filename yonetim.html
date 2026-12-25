@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>İstif kasa</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a0f1c'/%3E%3Cpath d='M8 5h16v22l-4-3-4 3-4-3-4 3z' fill='%239cc9dc'/%3E%3C/svg%3E">
+<link rel="preload" href="yazi/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fis.css">
+<link rel="stylesheet" href="yonetim.css">
+</head>
+<body data-s="masalar">
+<header>
+  <h1>İstif kasa</h1>
+  <nav aria-label="Ekranlar"><button type="button" data-s="masalar" aria-pressed="true">Masalar</button><button type="button" data-s="gun" aria-pressed="false">Gün sonu</button><button type="button" data-s="urunler" aria-pressed="false">Menü</button><button type="button" data-s="ayarlar" aria-pressed="false">Ayarlar</button></nav>
+  <p id="ozet"></p>
+  <button type="button" id="durdur" aria-pressed="false">Siparişleri durdur</button>
+  <a href="mutfak.html">Mutfak</a>
+</header>
+<p id="hata" role="alert" hidden></p>
+<main>
+  <section id="masalar" class="is" aria-label="Masalar">
+    <div id="tasibilgi" hidden><p></p><button type="button" id="tasivaz">Vazgeç</button></div>
+    <div id="plan"></div>
+    <div id="bos" hidden><p>Bugün daha sipariş gelmedi. Denemek için örnek masaları doldurabilirsin.</p><button type="button" id="ornek">Örnek masaları doldur</button></div>
+  </section>
+  <section id="gun" class="is" hidden>
+    <div class="ust"><h2>Gün sonu</h2><label for="tarih" class="gizli">Gün</label><input type="date" id="tarih"></div>
+    <p class="acikla">Gün sabah 04:00'te değişir, gece yarısından sonraki hesaplar aynı güne yazılır.</p>
+    <div id="rapor"></div>
+  </section>
+  <section id="urunler" class="is" hidden>
+    <h2>Menü</h2>
+    <p class="acikla">Fiyat ya da "bitti" bilgisi müşterinin telefonunda hemen değişir.</p>
+    <h3>Burger</h3><div id="malzeme" class="tablo"></div>
+    <h3>Yanına</h3><p class="acikla">Müşteri siparişini verirken görür, kasadan da eklenir.</p><div id="yan" class="tablo"></div>
+    <form id="yeniurun"><label>Ürün adı<input id="uad" maxlength="28" required autocomplete="off"></label><label>Fiyat<input id="ufi" type="number" min="0" max="99999" step="0.01" required></label><button>Ürün ekle</button><label class="tek genis"><input type="checkbox" id="umu"> Mutfakta hazırlanıyor, fişi mutfağa gitsin</label></form>
+  </section>
+  <section id="ayarlar" class="is" hidden>
+    <h2>Ayarlar</h2>
+    <p class="acikla">Fişin üstünde ne yazacağını buradan seç. Boş bıraktığın satır basılmaz.</p>
+    <form id="ayar">
+      <label class="genis">İşletme adı<input name="ad" maxlength="22"></label>
+      <label class="genis">Adres<input name="adres" maxlength="90"></label>
+      <label>Telefon<input name="tel" maxlength="20" inputmode="tel"></label>
+      <label>Vergi no<input name="vergi" maxlength="11" inputmode="numeric"></label>
+      <label class="genis">Fişin sonundaki söz<input name="son" maxlength="60"></label>
+      <label>Masa sayısı<input name="masa" type="number" min="1" max="60"></label>
+      <label>KDV %<input name="kdv" type="number" min="0" max="50"></label>
+      <fieldset class="genis"><legend>Fiş kâğıdı</legend><label><input type="radio" name="en" value="80"> 80 mm</label><label><input type="radio" name="en" value="58"> 58 mm</label></fieldset>
+      <label class="genis tek" id="otokutu"><input type="checkbox" name="oto"> Yeni sipariş gelince mutfak ekranı fişi kendi yazdırsın</label>
+      <div id="programlik" class="genis" hidden>
+        <h3>Yazıcılar</h3>
+        <div class="yz"><label>Kasa yazıcısı<select name="yk"></select></label><input name="ykip" placeholder="192.168.1.50" aria-label="Kasa yazıcısının IP adresi" hidden></div>
+        <div class="yz"><label>Mutfak yazıcısı<select name="ym"></select></label><input name="ymip" placeholder="192.168.1.51" aria-label="Mutfak yazıcısının IP adresi" hidden><button type="button" id="denemut">Mutfağa deneme fişi</button></div>
+        <fieldset><legend>Mutfak kâğıdı</legend><label><input type="radio" name="enm" value="80"> 80 mm</label><label><input type="radio" name="enm" value="58"> 58 mm</label></fieldset>
+        <label class="tek"><input type="checkbox" name="cekmece"> Nakit ödemede para çekmecesi açılsın</label>
+        <h3>Müşterinin bağlanacağı Wi-Fi</h3>
+        <p class="acikla">Masa kartına Wi-Fi kodu da basılır. Müşteri önce onu okutur. Menünün adresi: <b id="adresyaz"></b></p>
+        <div class="yz iki2"><label>Wi-Fi adı<input name="wifi" maxlength="32" autocomplete="off"></label><label>Wi-Fi şifresi<input name="wifis" maxlength="63" autocomplete="off"></label></div>
+        <button type="button" id="cik">Kasadan çık</button>
+      </div>
+    </form>
+    <div class="sil"><button type="button" id="temizle">Tüm siparişleri ve hesapları sil</button></div>
+  </section>
+
+  <section id="yazici" aria-label="Fiş">
+    <button type="button" id="geri">Masalara dön</button>
+    <div class="agiz" aria-hidden="true"></div>
+    <div id="rulo"><div id="kagit"></div></div>
+  </section>
+
+  <section id="islem" aria-label="İşlemler">
+    <div id="hazirla">
+      <div class="blok"><h2 id="masaad"></h2><p id="masadurum"></p></div>
+      <div class="blok" id="ekle" role="group" aria-label="Adisyona ekle"></div>
+      <p class="yolbag"><a id="kurdur" target="_blank" rel="opener">Burgeri değiştirerek ekle</a><button type="button" id="tasi">Masayı taşı</button></p>
+      <div class="blok yanyana"><div><span>Kişi</span><div class="say"><button type="button" id="kisie" aria-label="Kişi azalt">-</button><output id="kisi">1</output><button type="button" id="kisia" aria-label="Kişi arttır">+</button></div></div>
+      <div><label for="ind">İndirim</label><div class="ind"><input id="ind" type="number" min="0" step="0.01" placeholder="0"><button type="button" id="indtur" aria-label="İndirim türü: yüzde">%</button></div></div></div>
+      <div class="son"><p class="top"><span>Toplam</span><strong id="tutar"></strong></p><button type="button" id="yolla" class="sari" hidden></button><div class="cift"><button type="button" id="adyaz" class="iki">Adisyon yazdır</button><button type="button" id="odeme" class="ana">Ödeme al</button></div></div>
+    </div>
+    <form id="odeal" hidden>
+      <div class="blok"><h2>Ödeme</h2><p id="odebas"></p></div>
+      <div class="blok hizli"><button type="button" data-o="nakit">Hepsi nakit</button><button type="button" data-o="kart">Hepsi kart</button></div>
+      <label>Nakit alınan<input id="nakit" type="number" min="0" step="0.01" placeholder="0"></label>
+      <label>Karttan<input id="kart" type="number" min="0" step="0.01" placeholder="0"></label>
+      <p id="kalan" role="status"></p>
+      <div class="son"><button id="kapatyaz" class="ana" value="yaz">Kapat, fiş yazdır</button><button id="kapat" class="iki" value="sessiz">Fişsiz kapat</button><button type="button" id="vazgec" class="duz">Adisyona dön</button></div>
+    </form>
+    <div id="raporis" hidden><div class="son"><button type="button" id="ayindir" class="iki">Ayı Excel için indir</button><button type="button" id="gunyaz" class="ana">Gün sonunu yazdır</button></div></div>
+    <div id="deneis" hidden><div class="son"><button type="button" id="deneyaz" class="ana">Deneme fişi yazdır</button></div></div>
+    <p id="secilmedi">Bir masa seç, adisyonu burada açılsın.</p>
+  </section>
+</main>
+<div id="bildir" role="status" hidden><span></span><button type="button"></button></div>
+<script src="ortak.js"></script>
+<script src="fis.js"></script>
+<script src="yonetim.js"></script>
+</body>
+</html>

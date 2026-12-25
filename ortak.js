@@ -33,6 +33,7 @@ const T = [
   { id: 'fume', tr: 'Füme Barbekü', ek: { fume: 1, karamelize: 1, cheddar: 1 }, sos: { barbeku: 3, mayonez: 1 }, notr: 'Dana füme, karamelize soğan, bol barbekü.' },
   { id: 'aci', tr: 'Acı Seven', ek: { jalapeno: 1, cheddar: 1 }, sos: { aci: 4, mayonez: 1 }, notr: 'Jalapeño ve acı sos. Yanına su iste.' },
 ];
+const URUN = [{ ad: 'Patates', fiyat: 90, mutfak: 1 }, { ad: 'Soğan halkası', fiyat: 95, mutfak: 1 }, { ad: 'Ayran', fiyat: 40 }, { ad: 'Kola', fiyat: 60 }, { ad: 'Limonata', fiyat: 70 }, { ad: 'Su', fiyat: 20 }];
 const AL = { gluten: 'Gluten', susam: 'Susam', sut: 'Süt', yumurta: 'Yumurta', hardal: 'Hardal', sulfit: 'Sülfit' };
 const SEV = ['', 'az', 'normal', 'bol', 'çok bol'];
 const bul = id => M[id] || S[id];
@@ -49,19 +50,91 @@ function katlar(s) {
 }
 const fiyatOf = (id, menu) => menu.fiyat[id] ?? bul(id).fiyat ?? 0;
 function toplam(s, menu) { let f = menu.fiyat.taban ?? TABAN.fiyat; for (const [id, n] of Object.entries(s.ek)) f += n * fiyatOf(id, menu); const tr = T.find(t => t.id === s.tarif); for (const [id, v] of Object.entries(s.sos)) if (v > 0) f += fiyatOf(id, menu); return f; }
-const para = n => new Intl.NumberFormat('tr-TR').format(n) + ' ₺';
+const para = n => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n) + ' ₺';
 
-/* ---------- depo: aynı cihazdaki pencereler arasında çalışır ---------- */
+/* ---------- hesap: hem ekranda hem kasa programında aynı kod çalışır ---------- */
+const yuv = n => Math.round(n * 100) / 100, GUNBASI = 4 * 36e5, kimlik = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const gunu = z => { const d = new Date(z - GUNBASI); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const kucuk = id => bul(id).tr.toLocaleLowerCase('tr'), tarifAd = s => (T.find(t => t.id === s.tarif) || T[0]).tr;
+/* tarife göre ne değişmiş */
+function fark(s) {
+  const t = T.find(x => x.id === s.tarif) || T[0], A = [];
+  for (const id of new Set([...Object.keys(t.ek), ...Object.keys(s.ek)])) { const n = (s.ek[id] || 0) - (t.ek[id] || 0); if (n > 0) A.push((n > 1 ? n + ' ' : '') + 'ek ' + kucuk(id).replace(/^ekstra /, '')); else if (n < 0) A.push(s.ek[id] ? 'az ' + kucuk(id) : kucuk(id) + ' yok'); }
+  for (const id of new Set([...Object.keys(t.sos), ...Object.keys(s.sos)])) { const y = s.sos[id] || 0, e = t.sos[id] || 0; if (y !== e) A.push(!y ? kucuk(id) + ' yok' : !e ? 'ek ' + kucuk(id) : SEV[y] + ' ' + kucuk(id)); }
+  for (const id of s.cikan) A.push(kucuk(id) + ' yok');
+  return A.join(', ');
+}
+/* aynı olanları tek satırda toplar; ids: iptal için */
+function kalemler(sip, ek) {
+  const K = new Map(), at = (ad, alt, f, id, bek) => { const a = ad + '|' + alt + '|' + f, k = K.get(a) || { ad, alt, adet: 0, tutar: 0, ids: [] }; k.adet++; k.tutar = yuv(k.tutar + f); if (bek) k.ids.push(id); else k.ids.unshift(id); K.set(a, k); };
+  for (const s of sip) if (s.secim) at(tarifAd(s.secim), fark(s.secim), s.tutar, 's' + s.id, s.bekle); for (const e of ek) at(e.ad, '', e.fiyat, 'e' + e.id, e.bekle); return [...K.values()];
+}
+function hesapla(kalem, ind) { const ara = yuv(kalem.reduce((a, k) => a + k.tutar, 0)), i = !ind?.v ? 0 : yuv(Math.min(ara, ind.tur === 'y' ? ara * Math.min(100, ind.v) / 100 : ind.v)); return { ara, ind: i, toplam: yuv(ara - i) }; }
+const ayarTam = a => ({ ad: 'İstif', adres: '', tel: '', vergi: '', son: 'Afiyet olsun, yine bekleriz.', masa: 12, en: 80, enm: 80, kdv: 10, oto: false, yk: '', ym: '', cekmece: true, kapali: false, wifi: '', wifis: '', urun: URUN, ...a }), menuTam = m => ({ fiyat: {}, tukendi: [], ...m });
+function masaD(st, m) {
+  const sip = st.siparis.filter(s => s.masa === m && !s.iptal && !s.hesap), ek = st.ek.filter(e => e.masa === m), b = { kisi: 1, ind: { tur: 'y', v: 0 }, ...st.masa[m] }, kalem = kalemler(sip, ek), bekle = sip.filter(s => s.bekle).length + ek.filter(e => e.bekle).length;
+  return { m, sip, ek, kalem, kisi: b.kisi, ind: b.ind, yazildi: b.yazildi, h: hesapla(kalem, b.ind), bekle, zaman: Math.min(...sip.map(s => s.zaman), ...ek.map(e => e.zaman)), dolu: kalem.length > 0 };
+}
+const sonNo = (st, z) => Math.max(st.no0 ?? 40, ...st.siparis.filter(s => gunu(s.zaman) === gunu(z)).map(s => s.no || 0)) + 1, dokun = (st, m) => { if (st.masa[m]) st.masa[m] = { ...st.masa[m], yazildi: 0 }; };
+/* is: yazıcı kuyruğu, yalnız kasa programında vardır */
+const yazIs = (st, x, z) => { if (st.is) st.is.push({ id: kimlik(), zaman: z, ...x }); }, mutfaga = (st, tur, s, z) => { if (ayarTam(st.ayar).ym) yazIs(st, { rol: 'mutfak', tur, veri: { ...s } }, z); };
+const dur = m => { throw Object.assign(new Error(m), { bizim: true }); };
+const iptalYaz = (st, id, z, masa, ad, tutar) => { st.iptaller = [...(st.iptaller || []).filter(x => z - x.zaman < 3456e6), { id, zaman: z, masa, ad, tutar }]; };
+const OP = {
+  siparis(st, { id, z, masa, isim = '', not = '', secim, bekle, ekler }) { const x = { id, no: sonNo(st, z), masa, isim, not, secim, tutar: toplam(secim, menuTam(st.menu)), zaman: z, durum: 0, ...(bekle ? { bekle: 1, no: 0 } : {}) }; st.siparis.push(x); dokun(st, masa);
+    /* müşterinin yanına istediği ürünler: fiyat listeden alınır, aynı mutfak fişine yazılır */
+    if (Array.isArray(ekler)) for (const e of ekler.slice(0, 12)) { const u = ayarTam(st.ayar).urun.find(i => i.ad === e?.ad), n = Math.min(10, Math.floor(+e?.adet || 0)); if (!u || n < 1) continue; (x.yan ??= []).push({ ad: u.ad, adet: n }); for (let i = 0; i < n; i++) st.ek.push({ id: kimlik(), masa, ad: u.ad, fiyat: u.fiyat, zaman: z, yid: id }); }
+    if (!bekle) mutfaga(st, 'mutfak', x, z); return x; },
+  durum(st, { id, durum }) { const s = st.siparis.find(x => x.id === id); if (s) s.durum = durum; }, puan(st, { id, puan }) { const s = st.siparis.find(x => x.id === id); if (s) s.puan = puan; },
+  ekle(st, { id, z, masa, ad, fiyat, mutfak }) { st.ek.push({ id, masa, ad, fiyat, zaman: z, ...(mutfak ? { bekle: 1 } : {}) }); dokun(st, masa); },
+  /* kasadan girilenler mutfağa tek seferde gider */
+  yolla(st, { id, z, masa }) {
+    for (const s of st.siparis) if (s.masa === masa && s.bekle && !s.iptal) { s.no = sonNo(st, z); s.zaman = z; delete s.bekle; mutfaga(st, 'mutfak', s, z); }
+    const y = st.ek.filter(e => e.masa === masa && e.bekle); if (!y.length) return; const n = new Map(); for (const e of y) { n.set(e.ad, (n.get(e.ad) || 0) + 1); delete e.bekle; e.yid = id; } const x = { id, no: sonNo(st, z), masa, isim: '', not: '', yan: [...n].map(([ad, adet]) => ({ ad, adet })), tutar: 0, zaman: z, durum: 0 }; st.siparis.push(x); mutfaga(st, 'mutfak', x, z);
+  },
+  iptal(st, { id, z }) {
+    const n = id.slice(1); if (id[0] === 's') { const s = st.siparis.find(x => x.id === n); if (!s || s.iptal) return; dokun(st, s.masa); s.iptal = z; iptalYaz(st, id, z, s.masa, tarifAd(s.secim), s.tutar); if (s.yan?.length) { const y = { ...s, id: kimlik(), secim: undefined, tutar: 0 }; delete y.iptal; delete y.puan; st.siparis.push(y); for (const e of st.ek) if (e.yid === s.id) e.yid = y.id; delete s.yan; } if (!s.bekle && s.durum < 3) mutfaga(st, 'iptal', s, z); return { s: { ...s } }; }
+    const e = st.ek.find(x => x.id === n); if (!e) return; st.ek = st.ek.filter(x => x !== e); dokun(st, e.masa); if (!e.bekle) iptalYaz(st, id, z, e.masa, e.ad, e.fiyat); const s = e.yid && st.siparis.find(x => x.id === e.yid); if (s?.yan && s.durum < 3) { const y = s.yan.find(x => x.ad === e.ad); if (y && !--y.adet) s.yan = s.yan.filter(x => x !== y); if (!s.yan.length) { if (s.secim) delete s.yan; else s.iptal = z; } mutfaga(st, 'iptal', { ...s, secim: undefined, yan: [{ ad: e.ad, adet: 1 }] }, z); } return { e };
+  },
+  geriAl(st, { z, s, e }) { const i = s ? 's' + s.id : 'e' + e?.id; st.iptaller = (st.iptaller || []).filter(x => x.id !== i); if (s) { const x = st.siparis.find(i => i.id === s.id); if (x) { delete x.iptal; if (!x.bekle && x.durum < 3) mutfaga(st, 'mutfak', x, z); } } if (e) { const { yid, ...y } = e; st.ek.push(yid ? { ...y, bekle: 1 } : y); } },
+  masa(st, { m, d }) { st.masa[m] = { kisi: 1, ind: { tur: 'y', v: 0 }, ...st.masa[m], ...d }; },
+  tasi(st, { a, b }) { if (a === b) return; for (const x of [...st.siparis, ...st.ek]) if (x.masa === a && !x.hesap) x.masa = b; if (st.masa[a] && !st.masa[b]) st.masa[b] = { ...st.masa[a], yazildi: 0 }; else dokun(st, b); delete st.masa[a]; },
+  kapat(st, { id, z, masa, alinan, kart, beklenen, yaz }) {
+    OP.yolla(st, { id: kimlik(), z, masa }); const d = masaD(st, masa), a = ayarTam(st.ayar); if (!d.dolu) dur('Bu masa zaten kapanmış.'); if (beklenen !== d.h.toplam) dur('Adisyon az önce değişti, yeni toplama bak.'); alinan = Math.max(0, yuv(alinan)); kart = Math.max(0, yuv(kart)); const ustu = yuv(alinan + kart - d.h.toplam); if (kart > d.h.toplam || ustu < 0) dur('Ödeme toplamı tutmuyor.');
+    const b = { id, no: Math.max(st.hesapNo || 0, ...st.hesap.map(h => h.no)) + 1, masa, zaman: z, kalem: d.kalem.map(({ ad, alt, adet, tutar }) => ({ ad, alt, adet, tutar })), ...d.h, kdv: +a.kdv || 0, nakit: yuv(alinan - ustu), kart, ustu, kisi: d.kisi, sip: d.sip.map(s => s.id), ek: d.ek };
+    st.hesap.push(b); st.hesapNo = b.no; const v = new Set(b.sip); for (const s of st.siparis) if (v.has(s.id)) { s.hesap = id; if (s.durum === 2) s.durum = 3; } st.ek = st.ek.filter(e => e.masa !== masa); delete st.masa[masa];
+    if (a.yk && (yaz || (b.nakit && a.cekmece))) yazIs(st, { rol: 'kasa', tur: yaz ? 'fis' : 'cekmece', veri: b, cekmece: !!(b.nakit && a.cekmece) }, z); return b;
+  },
+  geriAc(st, { id, z }) { const b = st.hesap.find(x => x.id === id); if (!b || !acilir(st, b, z)) dur('Bu hesap artık geri açılamaz.'); st.hesap = st.hesap.filter(x => x !== b); (st.silinen ??= []).push(id); for (const s of st.siparis) if (s.hesap === id) delete s.hesap; st.ek.push(...b.ek); st.masa[b.masa] = { kisi: b.kisi, ind: { tur: 't', v: b.ind } }; return b.masa; },
+  menu(st, { fiyat, tukendi }) { const m = menuTam(st.menu); if (fiyat) m.fiyat = { ...m.fiyat, ...fiyat }; if (tukendi) { const [id, v] = tukendi; m.tukendi = m.tukendi.filter(x => x !== id); if (v) m.tukendi.push(id); } st.menu = m; },
+  ayar(st, { d }) { st.ayar = { ...st.ayar, ...d }; },
+  yazdir(st, { z, is }) { yazIs(st, is, z); }, isSil(st, { id }) { if (st.is) st.is = st.is.filter(x => x.id !== id); }, isTekrar(st, { id }) { const x = st.is?.find(i => i.id === id); if (x) { delete x.hata; delete x.alindi; } },
+  ornek(st, { sip, ek }) { st.siparis.push(...sip); st.ek.push(...ek); }, temizle(st) { st.siparis = []; st.ek = []; st.masa = {}; if (!st.is) { st.hesap = []; st.iptaller = []; } else st.is = []; },
+};
+const acilir = (st, b, z) => z - b.zaman < 432e5 && b.sip.every(i => st.siparis.some(s => s.id === i));
+
+/* ---------- depo: örnek sitede tarayıcıda, kasa programında bilgisayardaki dosyada durur ---------- */
+const SUNUCU = !!self.ISTIF_SUNUCU, KASA = SUNUCU && /yonetim|mutfak/.test(self.location?.pathname || ''), ANAHTAR = ['siparis', 'ek', 'masa', 'hesap', 'menu', 'ayar', 'iptaller'];
 const oku = (k, v) => { try { return JSON.parse(localStorage.getItem('istif:' + k)) ?? v; } catch { return v; } };
-const yaz = (k, v) => { try { localStorage.setItem('istif:' + k, JSON.stringify(v)); } catch {} kanal?.postMessage(1); };
-let kanal = null; try { kanal = new BroadcastChannel('istif'); } catch {}
-const siparisler = () => oku('siparis', []).filter(x => Date.now() - x.zaman < 864e5);
+let kanal = null, ST = { siparis: [], ek: [], hesap: [], masa: {}, menu: {}, ayar: {} }, dinleyen = [], imza = ''; try { if (!SUNUCU && self.document) kanal = new BroadcastChannel('istif'); } catch {}
+const yerel = () => ({ siparis: oku('siparis', []).filter(x => Date.now() - x.zaman < 864e5), ek: oku('ek', []), masa: oku('masa', {}), hesap: oku('hesap', []), menu: oku('menu', {}), ayar: oku('ayar', {}), iptaller: oku('iptaller', []) }), st = () => SUNUCU ? ST : yerel();
+function kaydet(s) { try { for (const k of ANAHTAR) localStorage.setItem('istif:' + k, JSON.stringify(k === 'hesap' ? s.hesap.slice(-3000) : s[k])); } catch { dur('Kaydedilemedi, tarayıcının yeri dolmuş.'); } kanal?.postMessage(1); }
+const iste = async (yol, g) => { let y; try { y = await fetch(yol, g === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(g) }); } catch { dur('Kasa programına ulaşılamadı. Wi-Fi bağlantısına bak.'); } if (y.status === 401) { location.href = 'giris.html'; dur('Giriş gerekli.'); } const j = await y.json().catch(() => ({})); if (!y.ok) dur(j.hata || 'İşlem yapılamadı.'); return j; };
+const haber = () => dinleyen.forEach(f => f()), tazele = async () => { try { if (KASA) ST = await iste('/api/durum'); else { const b = ST.siparis.map(s => s.id).join(','); ST = await iste('/api/musteri?s=' + b); } } catch {} haber(); };
 const D = {
-  liste: siparisler, menu: () => ({ fiyat: {}, tukendi: [], ...oku('menu', {}) }), menuYaz: m => yaz('menu', m),
-  gonder(s) { const l = siparisler(), no = (l.at(-1)?.no ?? 40) + 1, x = { ...s, no, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), zaman: Date.now(), durum: 0 }; yaz('siparis', [...l, x]); return x; },
-  degis(id, d) { yaz('siparis', siparisler().map(x => x.id === id ? { ...x, ...d } : x)); },
-  temizle() { yaz('siparis', []); },
-  dinle(f) { let son = ''; const b = () => { const y = (localStorage.getItem('istif:siparis') || '') + (localStorage.getItem('istif:menu') || ''); if (y !== son) { son = y; f(); } }; kanal?.addEventListener('message', b); addEventListener('storage', b); setInterval(b, 1200); b(); },
+  st, SUNUCU, KASA, liste: () => st().siparis, ek: () => st().ek, hesap: () => st().hesap, masa: () => st().masa, menu: () => menuTam(st().menu), ayar: () => ayarTam(st().ayar), hata: () => {},
+  /* hemen ekranda uygular, sonra kaydeder */
+  yap(op, v = {}) { v = { id: kimlik(), ...v, z: Date.now() }; if (!SUNUCU) { const s = yerel(), c = OP[op](s, v); kaydet(s); return c; } const y = structuredClone({ ...ST, is: undefined }), c = OP[op](y, v); ST = { ...y, is: ST.is }; iste('/api/is', { op, v }).catch(e => { D.hata(e.message); tazele(); }); return c; },
+  /* para işlerinde önce kaydeder, sonra ekrana yazar */
+  async yapBekle(op, v = {}) { v = { id: kimlik(), ...v, z: Date.now() }; if (!SUNUCU) return D.yap(op, v); const c = await iste('/api/is', { op, v }); await tazele(); return c.c; },
+  async gonder(s) { if (D.ayar().kapali) dur('Şu an telefondan sipariş alınmıyor, garsona seslen.'); s.k = new URLSearchParams(location.search).get('k') || ''; if (!SUNUCU) return D.yap('siparis', s); const x = await iste('/api/siparis', s); ST.siparis.push(x); try { sessionStorage.setItem('istif:benim', x.id); } catch {} return x; },
+  puan(id, puan) { if (!SUNUCU) return D.yap('puan', { id, puan }); const s = ST.siparis.find(x => x.id === id); if (s) s.puan = puan; iste('/api/puan', { id, puan }).catch(() => {}); },
+  gun: async g => SUNUCU ? (await iste('/api/gun?g=' + g)).hesap : st().hesap.filter(h => gunu(h.zaman) === g), ay: async a => SUNUCU ? (await iste('/api/ay?a=' + a)).hesap : st().hesap.filter(h => gunu(h.zaman).startsWith(a)), iste, tazele,
+  dinle(f) {
+    dinleyen.push(f); if (KASA) { const o = new EventSource('/api/olay'); o.onmessage = e => { ST = JSON.parse(e.data); D.hata(''); haber(); }; o.onerror = () => { D.hata('Kasa programıyla bağlantı koptu, yeniden deneniyor.'); if (o.readyState === 2) setTimeout(() => location.reload(), 3000); }; return; }
+    if (SUNUCU) { const b = (() => { try { return sessionStorage.getItem('istif:benim'); } catch {} })(); if (b) ST.siparis = [{ id: b, durum: 0 }]; tazele(); setInterval(tazele, 4000); return; }
+    const b = () => { const y = ANAHTAR.map(k => localStorage.getItem('istif:' + k)).join('|'); if (y !== imza) { imza = y; f(); } }; kanal?.addEventListener('message', b); addEventListener('storage', b); setInterval(b, 1200); b();
+  },
 };
 
 /* ---------- görseller ---------- */
@@ -74,7 +147,7 @@ function kat(id, w) {
   const h = Math.round(w * im.naturalHeight / im.naturalWidth * EZ), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
   if (hazirKat.size > 90) hazirKat.clear(); k = { c, w, h }; hazirKat.set(a, k); return k;
 }
-const golge = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.scale(1, .5); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(38,12,4,1)'); g.addColorStop(.62, 'rgba(38,12,4,.86)'); g.addColorStop(1, 'rgba(38,12,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; })();
+const golge = self.document && (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.scale(1, .5); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(38,12,4,1)'); g.addColorStop(.62, 'rgba(38,12,4,.86)'); g.addColorStop(1, 'rgba(38,12,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; })();
 /* burgeri kapalı olarak çizer (mutfak fişi için) */
 function ciz(x, L, W, mx, my) { let y = my; L.forEach((l, i) => { const k = kat(l.id, Math.round(W * l.g)); if (!k) return; const e = k.h - l.t * W; if (i) { x.save(); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .5; x.drawImage(golge, mx - k.w * .54, y - e * .4, k.w * 1.08, e * 1.0); x.restore(); } x.drawImage(k.c, mx - k.w / 2, y + e / 2 - k.h); y -= l.t * W; }); return my - y; }
 
@@ -97,6 +170,6 @@ function qr(metin, maske = 2) {
   return m;
 }
 /* masanın adresi: site yayındaysa gerçek bağlantı, dosyadan açıldıysa düz yazı */
-const masaAdres = n => /^https?:/.test(location.protocol) ? new URL(`index.html?masa=${n}`, location.href).href : `İSTİF masa ${n}`;
-return { M, S, T, AL, SEV, TABAN, bul, sec, katlar, toplam, fiyatOf, para, D, resim, hazir, kat, golge, ciz, qr, masaAdres };
+const masaAdres = n => { if (!/^https?:/.test(location.protocol)) return `İSTİF masa ${n}`; const k = SUNUCU && (ST.kod?.[n] || new URLSearchParams(location.search).get('k')); return new URL(`index.html?masa=${n}${k ? '&k=' + k : ''}`, ST.adres || location.href).href; };
+return { M, S, T, AL, SEV, TABAN, bul, sec, katlar, toplam, fiyatOf, para, D, OP, yuv, gunu, fark, kalemler, hesapla, masaD, acilir, ayarTam, menuTam, tarifAd, resim, hazir, kat, golge, ciz, qr, masaAdres };
 })();

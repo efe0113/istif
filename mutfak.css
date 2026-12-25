@@ -10,8 +10,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 26px;padding:16px 
 h1{font-weight:900;font-size:27px;letter-spacing:-.01em}
 h2{font-weight:900;font-size:clamp(28px,2.4vw,40px);letter-spacing:-.02em;line-height:1.05}
 nav{display:flex;gap:4px}
-nav button,#ses{padding:.45em 1em;border-radius:99px;font-weight:700}
-nav button:hover,#ses:hover{background:#1f5f4e}
+nav button,#ses,#oto,header>a{padding:.45em 1em;border-radius:99px;font-weight:700}
+header>a{color:inherit;text-underline-offset:.25em}
+nav button:hover,#ses:hover,#oto:hover,header>a:hover{background:#1f5f4e}
 nav [aria-pressed=true]{background:#f1c56b!important;color:#123c31}
 #ozet{margin-inline-start:auto}
 #duyuru{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -27,6 +28,8 @@ main{padding:22px clamp(16px,2.6vw,44px) 60px}
 .fis h3{font-weight:900;font-size:44px;line-height:1;letter-spacing:-.03em}
 .fis header p{font-weight:700;font-size:21px}
 .fis time{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.fis .yaz{align-self:center;padding:.3em .9em;border:2px solid #2b0d12;border-radius:99px;font-weight:700;font-size:16px}
+.fis .yaz:hover{background:#2b0d12;color:#fffdf6}
 .fis .gec{color:#b3230f;font-weight:700}
 .orta{display:grid;grid-template-columns:42% 1fr;gap:14px;align-items:center;margin:12px 0}
 .orta canvas{width:100%;height:auto;display:block}
@@ -34,6 +37,9 @@ main{padding:22px clamp(16px,2.6vw,44px) 60px}
 .fis li{display:flex;gap:8px;align-items:baseline}
 .fis li.ek{font-weight:900;color:#a8210f}
 .fis li i{font-style:normal;font-weight:500;color:#6d4a48;font-size:16px}
+.fis ol.yanlar{font-weight:900;font-size:26px;margin:14px 0}
+.wf{width:52%;margin:14px auto 0}.wf svg{margin:0!important}
+#hata{background:#c9301d;color:#fff;font-weight:700;padding:.6em clamp(16px,2.6vw,44px)}
 .yok{font-weight:900;font-size:21px;background:#2b0d12;color:#fffdf6;padding:.3em .6em;border-radius:8px;margin-bottom:8px}
 .notu{padding:.5em .7em;background:#fbe3a6;border-radius:8px;margin-bottom:10px;overflow-wrap:anywhere}
 .fis>button{width:100%;margin:6px 0 4px;padding:.75em;border-radius:99px;background:#1f5f4e;color:#fff;font-weight:700;font-size:20px}
@@ -54,5 +60,5 @@ main{padding:22px clamp(16px,2.6vw,44px) 60px}
 .kart svg{width:100%;height:auto;display:block;margin-bottom:8px}
 .kart small{display:block;font-weight:500;font-size:16px}
 @media (max-width:900px){#fisler{grid-template-columns:1fr}#ozet{margin:0;order:9;width:100%}#liste{grid-template-columns:1fr}#liste>div{grid-template-columns:54px 1fr 84px auto;gap:8px}#liste img{width:54px}}
-@media print{body{background:#fff}header,#kodlar>h2,#kodlar>p,.kac{display:none!important}main{padding:0}#kartlar{grid-template-columns:repeat(3,1fr)}.kart{border:1px dashed #999}}
+@media print{body{background:#fff}body>header,#kodlar>h2,#kodlar>p,.kac{display:none!important}main{padding:0}#kartlar{grid-template-columns:repeat(3,1fr)}.kart{border:1px dashed #999}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

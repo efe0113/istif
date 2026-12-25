@@ -7,14 +7,18 @@
 <title>İstif mutfak</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5f4e'/%3E%3Cpath d='M8 5h16v22l-4-3-4 3-4-3-4 3z' fill='%23fffdf6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="mutfak.css">
+<link rel="stylesheet" href="fis.css">
 </head>
 <body>
 <header>
   <h1>İstif mutfak</h1>
   <nav aria-label="Ekranlar"><button type="button" data-s="fisler" aria-pressed="true">Fişler</button><button type="button" data-s="menu" aria-pressed="false">Menü</button><button type="button" data-s="kodlar" aria-pressed="false">Masa kodları</button></nav>
   <p id="ozet"></p>
+  <button type="button" id="oto" aria-pressed="false">Fişleri kendin yazdır</button>
   <button type="button" id="ses" aria-pressed="false">Zili aç</button>
+  <a href="yonetim.html">Kasa</a>
 </header>
+<p id="hata" role="alert" hidden></p>
 <main>
   <section id="fisler">
     <div class="ray"><h2>Yeni</h2><div data-d="0"></div></div>
@@ -35,6 +39,7 @@
 </main>
 <p id="duyuru" role="status"></p>
 <script src="ortak.js"></script>
+<script src="fis.js"></script>
 <script src="mutfak.js"></script>
 </body>
 </html>

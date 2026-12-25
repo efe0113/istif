@@ -1,0 +1,31 @@
+/* fiş kâğıdı: ekranda ve yazıcıda aynı ölçü */
+.kagit{width:80mm;padding:5mm 4mm 7mm;background:#fff;color:#000;font:500 13px/1.32 Gab,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kagit.dar{width:58mm;padding-inline:3mm;font-size:12px}
+.kagit>*{margin:0}
+.kagit .k-ad{font-weight:900;font-size:42px;line-height:.95;letter-spacing:-.02em;text-align:center}
+.kagit.dar .k-ad{font-size:32px}
+.kagit .k-orta{text-align:center}
+.kagit .k-ad+.k-orta{margin-top:1.5mm}
+.kagit .k-cizgi{border:0;border-top:1.5px dashed #000;margin:3mm 0}
+.kagit .k-tur{font-weight:900;font-size:21px;line-height:1.1;text-align:center}
+.kagit .k-s{display:flex;justify-content:space-between;gap:3mm}
+.kagit .k-s>:last-child{white-space:nowrap;text-align:right}
+.kagit ul{list-style:none;padding:0}
+.kagit li{display:grid;grid-template-columns:7mm 1fr auto;gap:0 1mm;padding:.8mm 0;position:relative}
+.kagit li b{font-weight:700}
+.kagit li small{grid-column:2/3;font-size:12px}
+.kagit .k-top{font-weight:900;font-size:25px;line-height:1.15;align-items:baseline}
+.kagit.dar .k-top{font-size:20px}
+.kagit .k-no{font-weight:900;font-size:60px;line-height:.9;letter-spacing:-.03em}
+.kagit .k-masa{font-weight:900;font-size:28px;text-align:right;line-height:1}
+.kagit .k-mut{font-size:19px;line-height:1.25;font-weight:700}
+.kagit .k-ters{background:#000;color:#fff;font-weight:900;font-size:21px;padding:1mm 2mm;margin-bottom:1mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kagit .k-not{border:2px solid #000;font-weight:700;font-size:17px;padding:1.5mm 2mm;margin-top:2mm}
+#baski{display:none}
+@media print{
+  body.fisbas{background:#fff!important;min-height:0!important;height:auto!important;overflow:visible!important;display:block!important}
+  body.fisbas>*{display:none!important}
+  body.fisbas>#baski{display:block!important}
+  #baski .kagit{box-shadow:none;transform:none;animation:none}
+  #baski button{display:none!important}
+}

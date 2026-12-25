@@ -101,6 +101,14 @@ dialog::backdrop{background:rgba(30,8,6,.46)}
 #fisliste .yok span:first-child{text-decoration:line-through}
 #fisliste .top{font-weight:900;font-size:27px;margin-top:8px;padding-top:10px;border-top:2px dashed #cdbfae}
 #fisal{font-size:17px;color:#6d4a48;margin-bottom:12px}
+#fisliste .yan{align-items:center}#fisliste .yan span:first-of-type{margin-inline-end:auto}
+#fisliste .yan button{width:30px;height:30px;border-radius:50%;background:#f3e6d2;font-weight:900;line-height:1}
+#yanbas{font-weight:900;font-size:21px}
+#yansec{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+#yansec button{padding:.34em .75em;border-radius:12px;background:#f3e6d2;font-weight:700;font-size:17px;line-height:1.1}
+#yansec small{font-weight:500;font-size:15px;margin-inline-start:.45em}
+#yansec button:active{background:#f1c56b}
+#siparis:disabled{opacity:.6;cursor:default}
 #fis .iki{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}
 #fis label{display:block;font-weight:700}
 #fis input{display:block;width:100%;margin-top:4px;padding:.6em .8em;border:2px solid #d9cbbb;border-radius:12px;background:#fff;font-weight:500;user-select:text;-webkit-user-select:text}
