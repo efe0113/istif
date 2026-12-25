@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>İstif mutfak</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5f4e'/%3E%3Cpath d='M8 5h16v22l-4-3-4 3-4-3-4 3z' fill='%23fffdf6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="mutfak.css">
+</head>
+<body>
+<header>
+  <h1>İstif mutfak</h1>
+  <nav aria-label="Ekranlar"><button type="button" data-s="fisler" aria-pressed="true">Fişler</button><button type="button" data-s="menu" aria-pressed="false">Menü</button><button type="button" data-s="kodlar" aria-pressed="false">Masa kodları</button></nav>
+  <p id="ozet"></p>
+  <button type="button" id="ses" aria-pressed="false">Zili aç</button>
+</header>
+<main>
+  <section id="fisler">
+    <div class="ray"><h2>Yeni</h2><div data-d="0"></div></div>
+    <div class="ray"><h2>Izgarada</h2><div data-d="1"></div></div>
+    <div class="ray"><h2>Hazır</h2><div data-d="2"></div></div>
+  </section>
+  <section id="menu" hidden>
+    <h2>Bugün ne var, ne bitti</h2>
+    <p>Biten malzemeyi kapat, müşterinin menüsünden o anda kalkar. Fiyatı yazınca hemen değişir.</p>
+    <div id="liste"></div>
+  </section>
+  <section id="kodlar" hidden>
+    <h2>Masa kodları</h2>
+    <p id="kodnot"></p>
+    <div class="kac"><label for="kac">Kaç masa</label> <input id="kac" type="number" min="1" max="60" value="12"> <button type="button" id="yazdir">Yazdır</button></div>
+    <div id="kartlar"></div>
+  </section>
+</main>
+<p id="duyuru" role="status"></p>
+<script src="ortak.js"></script>
+<script src="mutfak.js"></script>
+</body>
+</html>
