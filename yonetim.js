@@ -94,9 +94,18 @@ $('#yeniurun').onsubmit = e => { e.preventDefault(); const ad = $('#uad').value.
 const ornekVeri = a => { const L = kalemler([{ id: 1, tutar: 480, secim: sec(T[1]) }, { id: 2, tutar: 290, secim: sec(T[0]) }], [{ id: 3, ad: 'Ayran', fiyat: 40 }, { id: 4, ad: 'Ayran', fiyat: 40 }]); return { no: 'deneme', masa: '7', zaman: Date.now(), kalem: L, ...hesapla(L), kdv: +a.kdv || 0, nakit: 850, kart: 0, ustu: 50 }; }, ornekFis = a => fis(ornekVeri(a), a);
 const YAZI = ['ad', 'adres', 'tel', 'vergi', 'son', 'wifi', 'wifis'];
 function ayarDoldur() {
-  const a = D.ayar(), f = $('#ayar').elements; for (const k of [...YAZI, 'masa', 'kdv']) f[k].value = a[k]; f.en.value = a.en; f.enm.value = a.enm; f.oto.checked = a.oto; f.cekmece.checked = a.cekmece; $('#programlik').hidden = !D.SUNUCU; $('#otokutu').hidden = D.SUNUCU; if (!D.SUNUCU) return;
+  const a = D.ayar(), f = $('#ayar').elements; for (const k of [...YAZI, 'masa', 'kdv']) f[k].value = a[k]; f.en.value = a.en; f.enm.value = a.enm; f.oto.checked = a.oto; f.cekmece.checked = a.cekmece; $('#programlik').hidden = !D.SUNUCU; $('#otokutu').hidden = D.SUNUCU; kilitYaz(); if (!D.SUNUCU) return;
   $('#adresyaz').textContent = D.st().adres || ''; D.iste('/api/yazicilar').then(({ ad }) => { for (const [k, bos] of [['yk', 'Seçilmedi, pencere açılsın'], ['ym', 'Yazıcı yok, ekran yeter']]) { const s = f[k], v = a[k], ip = v.startsWith('ip:'); s.replaceChildren(new Option(bos, ''), ...ad.map(x => new Option(x, 'w:' + x)), new Option('Ağ yazıcısı (IP ile)', 'ip')); if (v.startsWith('w:') && !ad.includes(v.slice(2))) s.append(new Option(v.slice(2) + ' (bağlı değil)', v)); s.value = ip ? 'ip' : v; f[k + 'ip'].value = ip ? v.slice(3) : ''; f[k + 'ip'].hidden = !ip; } }).catch(e => bildir(e.message));
 }
+/* uzaktan sipariş kilidi */
+function kilitYaz() {
+  const k = D.ayar().kilit; $('#kilit').checked = !!k; $('#kilit').parentNode.hidden = D.SUNUCU; $('#kilitac').hidden = !k || D.SUNUCU; if (k) $('#kilitm').value = k.m;
+  $('#kilitnot').textContent = D.SUNUCU ? 'Bu programda hep engelli. Menü yalnız dükkânın Wi-Fi ağında ve masadaki kodla açılır, dışarıdan sipariş verilemez.' : k ? 'Koruma çalışıyor. Müşteri siparişi gönderirken konumu sorulur, uzaktaysa sipariş gitmez. Müşterinin konumu saklanmaz.' : 'Kodun fotoğrafını çekip evden sipariş verilmesini önler. Bunu dükkândayken aç, bulunduğun yer dükkânın yeri olarak kaydedilir.';
+}
+async function kilitKoy() { $('#kilit').disabled = true; try { const { lat, lng, hata } = await IS.neredeyim(); D.yap('ayar', { d: { kilit: { lat, lng, m: kilitMetre() } } }); bildir(`Dükkânın yeri kaydedildi, yanılma payı ${hata} metre`); } catch (e) { bildir(e.message); } $('#kilit').disabled = false; kilitYaz(); }
+const kilitMetre = () => Math.max(30, Math.min(1000, Math.round(+$('#kilitm').value) || 150));
+$('#kilitkutu').oninput = e => e.stopPropagation(); $('#kilit').onchange = e => { if (e.target.checked) kilitKoy(); else { D.yap('ayar', { d: { kilit: null } }); kilitYaz(); } }; $('#kilityer').onclick = kilitKoy; $('#kilitm').onchange = () => { const k = D.ayar().kilit; if (k) D.yap('ayar', { d: { kilit: { ...k, m: kilitMetre() } } }); kilitYaz(); };
+$('#mesajlar').hidden = D.SUNUCU;
 $('#ayar').onsubmit = e => e.preventDefault(); $('#ayar').oninput = () => {
   const f = $('#ayar').elements, s = (k, x, y) => Math.max(x, Math.min(y, Math.round(+f[k].value) || x)), d = { masa: s('masa', 1, 60), kdv: s('kdv', 0, 50), en: +f.en.value, enm: +f.enm.value, oto: f.oto.checked, cekmece: f.cekmece.checked }; for (const k of YAZI) d[k] = f[k].value.trim(); d.vergi = d.vergi.replace(/\D/g, '');
   if (D.SUNUCU && f.yk.options.length) for (const k of ['yk', 'ym']) { const ip = f[k].value === 'ip', v = f[k + 'ip'].value.trim(); f[k + 'ip'].hidden = !ip; d[k] = ip ? (/^\d{1,3}(\.\d{1,3}){3}$/.test(v) ? 'ip:' + v : '') : f[k].value; } D.yap('ayar', { d }); ciz2();

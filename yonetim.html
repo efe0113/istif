@@ -16,6 +16,7 @@
   <nav aria-label="Ekranlar"><button type="button" data-s="masalar" aria-pressed="true">Masalar</button><button type="button" data-s="gun" aria-pressed="false">Gün sonu</button><button type="button" data-s="urunler" aria-pressed="false">Menü</button><button type="button" data-s="ayarlar" aria-pressed="false">Ayarlar</button></nav>
   <p id="ozet"></p>
   <button type="button" id="durdur" aria-pressed="false">Siparişleri durdur</button>
+  <a href="asistan.html" id="mesajlar">Mesajlar</a>
   <a href="mutfak.html">Mutfak</a>
 </header>
 <p id="hata" role="alert" hidden></p>
@@ -50,6 +51,12 @@
       <label>KDV %<input name="kdv" type="number" min="0" max="50"></label>
       <fieldset class="genis"><legend>Fiş kâğıdı</legend><label><input type="radio" name="en" value="80"> 80 mm</label><label><input type="radio" name="en" value="58"> 58 mm</label></fieldset>
       <label class="genis tek" id="otokutu"><input type="checkbox" name="oto"> Yeni sipariş gelince mutfak ekranı fişi kendi yazdırsın</label>
+      <div id="kilitkutu" class="genis">
+        <h3>Evden siparişi engelle</h3>
+        <p class="acikla" id="kilitnot"></p>
+        <label class="tek"><input type="checkbox" id="kilit"> Yalnız dükkândan sipariş verilsin</label>
+        <div class="yz" id="kilitac" hidden><label>Dükkândan en fazla kaç metre<input type="number" id="kilitm" min="30" max="1000" value="150"></label><button type="button" id="kilityer">Konumu yenile</button></div>
+      </div>
       <div id="programlik" class="genis" hidden>
         <h3>Yazıcılar</h3>
         <div class="yz"><label>Kasa yazıcısı<select name="yk"></select></label><input name="ykip" placeholder="192.168.1.50" aria-label="Kasa yazıcısının IP adresi" hidden></div>

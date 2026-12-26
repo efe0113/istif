@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>İstif mesaj asistanı</title>
+<meta name="description" content="Müşterinin mesajını hemen cevaplar, masa isteğini not alır, bilemediğini sana sorar.">
+<meta name="theme-color" content="#9cc9dc">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c9301d'/%3E%3Cg fill='%23fff1d2'%3E%3Cpath d='M6 13a10 8 0 0 1 20 0z'/%3E%3Crect x='5' y='15' width='22' height='3' rx='1.5'/%3E%3Crect x='6' y='20' width='20' height='5' rx='2.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="yazi/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fis.css">
+<link rel="stylesheet" href="asistan.css">
+</head>
+<body>
+<div class="tezgah" aria-hidden="true"></div>
+<main>
+  <section id="anlat">
+    <h1>Mesajlara İstif baksın</h1>
+    <p>Müşteri yazar, asistan hemen cevaplar. Masa isteği ve bilemediği soru sana fiş olarak düşer.</p>
+    <form id="bilgi" aria-labelledby="bilbas">
+      <h2 id="bilbas">Asistanın bildikleri</h2>
+      <label>Açılış<input type="time" name="acilis" required></label>
+      <label>Kapanış<input type="time" name="kapanis" required></label>
+      <label class="genis">Adres<input name="adres" maxlength="90" autocomplete="off" placeholder="Örnek Caddesi 12"></label>
+      <label class="tek"><input type="checkbox" name="rezerv"> Masa ayırıyoruz</label>
+      <label class="tek"><input type="checkbox" name="paket"> Paket servis var</label>
+    </form>
+    <canvas id="burger" aria-hidden="true"></canvas>
+  </section>
+
+  <section id="telefon" aria-label="Müşterinin telefonu">
+    <header><svg viewBox="0 0 32 32" width="42" height="42" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#c9301d"/><g fill="#fff1d2"><path d="M7.5 13.500a8.5 6.5 0 0 1 17 0z"/><rect x="6.5" y="15" width="19" height="2.6" rx="1.3"/><rect x="7.5" y="19" width="17" height="4.5" rx="2.2"/></g></svg><p><b>İstif</b><span id="hal">Mesaj asistanı</span></p><button type="button" id="bastan">Baştan oynat</button></header>
+    <div id="akis" role="log" aria-label="Sohbet" tabindex="0"></div>
+    <div id="hazir" role="group" aria-label="Hazır sorular"></div>
+    <form id="yaz"><label for="metin" class="gizli">Mesaj yaz</label><input id="metin" maxlength="200" autocomplete="off" placeholder="Müşteri gibi yaz"><button aria-label="Gönder"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20V5M5 11.5 12 4.500l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+  </section>
+
+  <section id="yazici" aria-label="Sana düşen fişler">
+    <h2>Sana düşenler</h2>
+    <div class="agiz" aria-hidden="true"></div>
+    <div id="rulo" aria-live="polite"><p id="bosfis">Masa isteği gelince fişi buradan çıkar.</p></div>
+  </section>
+</main>
+<footer><p>Tanıtım ekranı. Instagram'a bağlı değil, gerçek mesaj gitmez. Fiyatlar örnek.</p><a href="index.html">Menü</a><a href="yonetim.html">Kasa</a></footer>
+<script src="ortak.js"></script>
+<script src="asistan.js"></script>
+</body>
+</html>

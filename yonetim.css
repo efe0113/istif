@@ -120,6 +120,7 @@ fieldset{border:0;padding:0;display:flex;gap:22px}legend{font-weight:700;padding
 #tasibilgi button,.yolbag :is(a,button){text-decoration:underline;text-underline-offset:.2em;font-weight:700;color:inherit}
 .yolbag{display:flex;justify-content:space-between;gap:10px;font-size:15px}.yolbag button:disabled{opacity:.5;cursor:default}
 .sari{background:var(--sari);padding:.72em 1em;border-radius:99px;font-weight:700;font-size:19px}.sari:hover{background:#f7d386}
+#kilitkutu{display:grid;gap:12px}#kilitkutu h3{margin-top:14px}#kilitkutu .acikla{margin:0}
 #programlik,.yz label{display:grid;gap:4px;font-weight:700}#programlik{gap:14px}#programlik h3{margin-top:14px}#programlik .acikla{font-weight:500;margin:0}
 .yz{display:grid;grid-template-columns:1fr 170px;gap:12px;align-items:end}.yz.iki2{grid-template-columns:1fr 1fr}
 .yz button,#cik{padding:.5em 1em;border-radius:99px;background:var(--krem);font-weight:700;font-size:15px;justify-self:start}.yz button{grid-column:2}

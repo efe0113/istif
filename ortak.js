@@ -64,13 +64,13 @@ function fark(s) {
   for (const id of s.cikan) A.push(kucuk(id) + ' yok');
   return A.join(', ');
 }
-/* aynı olanları tek satırda toplar; ids: iptal için */
+/* aynı olanları tek satırda toplar; ids eskiden yeniye: iptal en son ekleneni alır */
 function kalemler(sip, ek) {
-  const K = new Map(), at = (ad, alt, f, id, bek) => { const a = ad + '|' + alt + '|' + f, k = K.get(a) || { ad, alt, adet: 0, tutar: 0, ids: [] }; k.adet++; k.tutar = yuv(k.tutar + f); if (bek) k.ids.push(id); else k.ids.unshift(id); K.set(a, k); };
-  for (const s of sip) if (s.secim) at(tarifAd(s.secim), fark(s.secim), s.tutar, 's' + s.id, s.bekle); for (const e of ek) at(e.ad, '', e.fiyat, 'e' + e.id, e.bekle); return [...K.values()];
+  const K = new Map(), at = (ad, alt, f, id) => { const a = ad + '|' + alt + '|' + f, k = K.get(a) || { ad, alt, adet: 0, tutar: 0, ids: [] }; k.adet++; k.tutar = yuv(k.tutar + f); k.ids.push(id); K.set(a, k); };
+  for (const s of sip) if (s.secim) at(tarifAd(s.secim), fark(s.secim), s.tutar, 's' + s.id); for (const e of ek) at(e.ad, '', e.fiyat, 'e' + e.id); return [...K.values()];
 }
 function hesapla(kalem, ind) { const ara = yuv(kalem.reduce((a, k) => a + k.tutar, 0)), i = !ind?.v ? 0 : yuv(Math.min(ara, ind.tur === 'y' ? ara * Math.min(100, ind.v) / 100 : ind.v)); return { ara, ind: i, toplam: yuv(ara - i) }; }
-const ayarTam = a => ({ ad: 'İstif', adres: '', tel: '', vergi: '', son: 'Afiyet olsun, yine bekleriz.', masa: 12, en: 80, enm: 80, kdv: 10, oto: false, yk: '', ym: '', cekmece: true, kapali: false, wifi: '', wifis: '', urun: URUN, ...a }), menuTam = m => ({ fiyat: {}, tukendi: [], ...m });
+const ayarTam = a => ({ ad: 'İstif', adres: '', tel: '', vergi: '', son: 'Afiyet olsun, yine bekleriz.', masa: 12, en: 80, enm: 80, kdv: 10, oto: false, yk: '', ym: '', cekmece: true, kapali: false, wifi: '', wifis: '', kilit: null, acilis: '12:00', kapanis: '23:00', rezerv: true, paket: false, urun: URUN, ...a }), menuTam = m => ({ fiyat: {}, tukendi: [], ...m });
 function masaD(st, m) {
   const sip = st.siparis.filter(s => s.masa === m && !s.iptal && !s.hesap), ek = st.ek.filter(e => e.masa === m), b = { kisi: 1, ind: { tur: 'y', v: 0 }, ...st.masa[m] }, kalem = kalemler(sip, ek), bekle = sip.filter(s => s.bekle).length + ek.filter(e => e.bekle).length;
   return { m, sip, ek, kalem, kisi: b.kisi, ind: b.ind, yazildi: b.yazildi, h: hesapla(kalem, b.ind), bekle, zaman: Math.min(...sip.map(s => s.zaman), ...ek.map(e => e.zaman)), dolu: kalem.length > 0 };
@@ -113,6 +113,11 @@ const OP = {
 };
 const acilir = (st, b, z) => z - b.zaman < 432e5 && b.sip.every(i => st.siparis.some(s => s.id === i));
 
+/* ---------- uzaktan sipariş kilidi: kilit = { lat, lng, m }. Kasa programında gerek yok, orada masa kodu ve dükkânın ağı korur. ---------- */
+const metre = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742e3 * Math.asin(Math.sqrt(x)); };
+const neredeyim = () => new Promise((ok, no) => { const h = () => no(Object.assign(new Error('Konum alınamadı. Tarayıcıdan konum izni verip yeniden dene.'), { bizim: true })); if (!navigator.geolocation) return h(); navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, hata: Math.round(p.coords.accuracy) }), h, { enableHighAccuracy: true, timeout: 9000, maximumAge: 6e4 }); });
+const iceride = (k, y) => metre(k, y) - Math.min(y.hata || 0, 100) <= k.m;
+
 /* ---------- depo: örnek sitede tarayıcıda, kasa programında bilgisayardaki dosyada durur ---------- */
 const SUNUCU = !!self.ISTIF_SUNUCU, KASA = SUNUCU && /yonetim|mutfak/.test(self.location?.pathname || ''), ANAHTAR = ['siparis', 'ek', 'masa', 'hesap', 'menu', 'ayar', 'iptaller'];
 const oku = (k, v) => { try { return JSON.parse(localStorage.getItem('istif:' + k)) ?? v; } catch { return v; } };
@@ -127,7 +132,7 @@ const D = {
   yap(op, v = {}) { v = { id: kimlik(), ...v, z: Date.now() }; if (!SUNUCU) { const s = yerel(), c = OP[op](s, v); kaydet(s); return c; } const y = structuredClone({ ...ST, is: undefined }), c = OP[op](y, v); ST = { ...y, is: ST.is }; iste('/api/is', { op, v }).catch(e => { D.hata(e.message); tazele(); }); return c; },
   /* para işlerinde önce kaydeder, sonra ekrana yazar */
   async yapBekle(op, v = {}) { v = { id: kimlik(), ...v, z: Date.now() }; if (!SUNUCU) return D.yap(op, v); const c = await iste('/api/is', { op, v }); await tazele(); return c.c; },
-  async gonder(s) { if (D.ayar().kapali) dur('Şu an telefondan sipariş alınmıyor, garsona seslen.'); s.k = new URLSearchParams(location.search).get('k') || ''; if (!SUNUCU) return D.yap('siparis', s); const x = await iste('/api/siparis', s); ST.siparis.push(x); try { sessionStorage.setItem('istif:benim', x.id); } catch {} return x; },
+  async gonder(s) { if (D.ayar().kapali) dur('Şu an telefondan sipariş alınmıyor, garsona seslen.'); if (!SUNUCU && D.ayar().kilit) { let y; try { y = await neredeyim(); } catch { dur('Sipariş için dükkânda olman gerekiyor. Konum iznini aç ya da garsona seslen.'); } if (!iceride(D.ayar().kilit, y)) dur('Dükkândan uzaktasın. Sipariş yalnız masadan verilir.'); } s.k = new URLSearchParams(location.search).get('k') || ''; if (!SUNUCU) return D.yap('siparis', s); const x = await iste('/api/siparis', s); ST.siparis.push(x); try { sessionStorage.setItem('istif:benim', x.id); } catch {} return x; },
   puan(id, puan) { if (!SUNUCU) return D.yap('puan', { id, puan }); const s = ST.siparis.find(x => x.id === id); if (s) s.puan = puan; iste('/api/puan', { id, puan }).catch(() => {}); },
   gun: async g => SUNUCU ? (await iste('/api/gun?g=' + g)).hesap : st().hesap.filter(h => gunu(h.zaman) === g), ay: async a => SUNUCU ? (await iste('/api/ay?a=' + a)).hesap : st().hesap.filter(h => gunu(h.zaman).startsWith(a)), iste, tazele,
   dinle(f) {
@@ -171,5 +176,5 @@ function qr(metin, maske = 2) {
 }
 /* masanın adresi: site yayındaysa gerçek bağlantı, dosyadan açıldıysa düz yazı */
 const masaAdres = n => { if (!/^https?:/.test(location.protocol)) return `İSTİF masa ${n}`; const k = SUNUCU && (ST.kod?.[n] || new URLSearchParams(location.search).get('k')); return new URL(`index.html?masa=${n}${k ? '&k=' + k : ''}`, ST.adres || location.href).href; };
-return { M, S, T, AL, SEV, TABAN, bul, sec, katlar, toplam, fiyatOf, para, D, OP, yuv, gunu, fark, kalemler, hesapla, masaD, acilir, ayarTam, menuTam, tarifAd, resim, hazir, kat, golge, ciz, qr, masaAdres };
+return { M, S, T, AL, SEV, TABAN, bul, sec, katlar, toplam, fiyatOf, para, D, OP, yuv, gunu, fark, kalemler, hesapla, masaD, acilir, ayarTam, menuTam, tarifAd, resim, hazir, kat, golge, ciz, qr, masaAdres, neredeyim, iceride };
 })();
